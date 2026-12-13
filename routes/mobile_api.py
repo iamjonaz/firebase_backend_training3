@@ -194,3 +194,19 @@ def mark_all_read():
         (g.user["id"],),
     )
     return ok({"updated": changed}, f"{changed} notifikasi ditandai dibaca")
+
+@bp.delete("/notifications/<int:notification_id>")
+@require_firebase_user
+def delete_notification(notification_id):
+    """Hapus notifikasi dari kotak masuk user yang login.
+    Hanya baris penerima milik user ini yang dihapus — notifikasi
+    untuk user lain tetap ada."""
+    if g.user is None:
+        return _need_login_first()
+    deleted = execute(
+        "DELETE FROM notification_recipients WHERE notification_id = %s AND user_id = %s",
+        (notification_id, g.user["id"]),
+    )
+    if not deleted:
+        return error("Notifikasi tidak ditemukan", 404)
+    return ok(None, "Notifikasi dihapus dari kotak masuk")

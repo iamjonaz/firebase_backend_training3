@@ -24,9 +24,11 @@ from pymysql.err import OperationalError
 from werkzeug.exceptions import HTTPException
 
 from config import Config
-from db import close_db
 from responses import error, ok
 from routes import admin_api, mobile_api, web
+
+from auth import require_firebase_user
+from db import close_db, query_all
 
 
 class JSONProvider(DefaultJSONProvider):
@@ -55,6 +57,18 @@ app.register_blueprint(web.bp)
 def health():
     """Endpoint paling sederhana untuk cek apakah server hidup (tanpa auth)."""
     return ok({"status": "up", "server_time": datetime.now()}, "Server berjalan")
+
+@app.get("/api/prodi-list")
+@require_firebase_user
+def prodi_list():
+    """Daftar prodi untuk dropdown di aplikasi (Latihan C Materi 9).
+    Diambil dari DISTINCT prodi di tabel users — jadi kalau ada prodi
+    baru di database, otomatis muncul di dropdown."""
+    rows = query_all(
+        "SELECT DISTINCT prodi FROM users "
+        "WHERE prodi IS NOT NULL AND prodi <> '' ORDER BY prodi"
+    )
+    return ok([r["prodi"] for r in rows])
 
 
 # ------------------------------------------------------------------
