@@ -18,6 +18,7 @@ import socket
 from datetime import date, datetime
 from decimal import Decimal
 
+from routes import admin_api, chat_api, mobile_api, web
 from flask import Flask, request
 from flask.json.provider import DefaultJSONProvider
 from pymysql.err import OperationalError
@@ -51,6 +52,7 @@ app.teardown_appcontext(close_db)
 app.register_blueprint(mobile_api.bp)
 app.register_blueprint(admin_api.bp)
 app.register_blueprint(web.bp)
+app.register_blueprint(chat_api.bp)
 
 
 @app.get("/api/health")
