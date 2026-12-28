@@ -28,7 +28,13 @@ bp = Blueprint("chat_api", __name__, url_prefix="/api/me")
 
 MAX_BODY = 2000          # panjang maksimal satu pesan
 DEFAULT_LIMIT = 30       # jumlah pesan per halaman
-CONTACT_FIELDS = "id, name, email, nim, prodi, role, photo_url"
+CONTACT_FIELDS = "id, name, email, nim, prodi, role, photo_url, phone, last_seen_at"
+@bp.before_request
+@require_firebase_user
+def _touch_last_seen():
+    """Setiap request chat = user sedang aktif."""
+    if getattr(g, "user", None):
+        execute("UPDATE users SET last_seen_at = NOW() WHERE id = %s", (g.user["id"],))
 
 
 # ================================================================
@@ -139,7 +145,9 @@ def _load_chats(chat_id: int | None = None, only_with_messages: bool = True) -> 
         peer = None
         if r["type"] == "private" and others:
             o = others[0]
-            peer = {k: o[k] for k in ("id", "name", "email", "nim", "prodi", "role", "photo_url")}
+            peer = {k: o[k] for k in ("id", "name", "email", "nim", "prodi", "role", "photo_url", "phone")}
+            seen = o.get("last_seen_at")
+            peer["last_seen_at"] = seen.isoformat() if seen else None
         title = r["title"] or (peer and (peer["name"] or peer["email"])) or "Chat"
         last_message = None
         if r["last_id"]:
@@ -183,7 +191,11 @@ def contacts():
         like = f"%{search}%"
         params += [like, like, like]
     sql += " ORDER BY COALESCE(name, email) LIMIT 50"
-    return ok(query_all(sql, params))
+    rows = query_all(sql, params)
+    for r in rows:
+        if r.get("last_seen_at"):
+            r["last_seen_at"] = r["last_seen_at"].isoformat()
+    return ok(rows)
 
 
 # ================================================================
