@@ -27,6 +27,8 @@ from werkzeug.exceptions import HTTPException
 from config import Config
 from responses import error, ok
 from routes import admin_api, mobile_api, web
+from routes import admin_api, chat_api, mobile_api, web
+from routes import admin_api, chat_api, mobile_api, run_api, web
 
 from auth import require_firebase_user
 from db import close_db, query_all
@@ -53,6 +55,8 @@ app.register_blueprint(mobile_api.bp)
 app.register_blueprint(admin_api.bp)
 app.register_blueprint(web.bp)
 app.register_blueprint(chat_api.bp)
+app.register_blueprint(run_api.bp)        # [Materi 12] pelacak lari (aplikasi)
+app.register_blueprint(run_api.admin_bp)  # [Materi 12] riwayat lari (web admin)
 
 
 @app.get("/api/health")
